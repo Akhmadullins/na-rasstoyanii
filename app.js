@@ -194,7 +194,7 @@ function renderTopbar() {
   }
   topbarActions.append(
     btn("Войти", () => navigate("auth"), state.route === "auth", true),
-    btn(`Записаться · ${formatPrice(cfg.coursePriceRub)}`, () => openPayModal(), false, false, true),
+    btn(`Записаться · ${formatPrice(activeCoursePrice())}`, () => openPayModal(), false, false, true),
   );
 }
 
@@ -212,15 +212,27 @@ function formatPrice(n) {
   return new Intl.NumberFormat("ru-RU").format(n) + " ₽";
 }
 
+function activeCoursePrice() {
+  return cfg.coursePriceRub ?? cfg.pricing?.course?.pilotRub ?? 4990;
+}
+
+function authEmailHint() {
+  return "Регистрация по почте: на тот же адрес придёт ссылка для входа. Пароль не нужен — откройте письмо и нажмите ссылку.";
+}
+
 function renderLanding() {
   const psy = cfg.psychologist;
+  const pr = cfg.pricing?.course ?? {};
+  const live = cfg.pricing?.courseLive ?? {};
+  const pilot = activeCoursePrice();
+  const regular = pr.regularRub ?? cfg.coursePriceRegularRub ?? null;
   root.innerHTML = `
     <section class="hero section">
       <div>
         <h1>Ждать и жить</h1>
         <p class="lead">30 дней поддержки для девушек, которые ждут близкого из армии. Понять, что с вами происходит, отметить состояния в трекере и опереться на практики.</p>
-        <button type="button" class="btn btn--accent" id="cta-pay">Записаться на курс · ${formatPrice(cfg.coursePriceRub)}</button>
-        <p class="muted" style="margin-top:0.75rem">После оплаты вход по почте, открывается первая неделя.</p>
+        <button type="button" class="btn btn--accent" id="cta-pay">Записаться · ${formatPrice(pilot)}</button>
+        <p class="muted" style="margin-top:0.75rem">${authEmailHint()}</p>
       </div>
       <div class="card card--accent">
         <p class="muted">В месяц</p>
@@ -254,9 +266,29 @@ function renderLanding() {
         </ol>
       </article>
     </section>
+    <section class="section" id="pricing">
+      <h2 style="margin:0 0 1rem">Тарифы</h2>
+      <div class="grid-2">
+        <article class="card card--accent">
+          <p class="muted" style="margin:0">Первый набор</p>
+          <h3 style="margin:0.35rem 0">${pr.title ?? "Месяц курса"}</h3>
+          <p class="price">${formatPrice(pilot)}${regular ? ` <span class="muted" style="font-size:1rem;font-weight:500;text-decoration:line-through">${formatPrice(regular)}</span>` : ""}</p>
+          <p class="muted" style="margin:0">${pr.note ?? ""}</p>
+          <button type="button" class="btn btn--accent" id="cta-pay-2" style="margin-top:1rem">Оплатить</button>
+        </article>
+        <article class="card">
+          <p class="muted" style="margin:0">Следующий шаг</p>
+          <h3 style="margin:0.35rem 0">${live.title ?? "С встречами"}</h3>
+          <p class="price">${live.available ? formatPrice(live.priceRub) : "Скоро"}</p>
+          <p class="muted" style="margin:0">${live.note ?? ""}</p>
+        </article>
+      </div>
+    </section>
     <section class="section card reviews" id="reviews"></section>
   `;
   root.querySelector("#cta-pay").addEventListener("click", () => openPayModal());
+  const cta2 = root.querySelector("#cta-pay-2");
+  if (cta2) cta2.addEventListener("click", () => openPayModal());
   track("landing_view");
 }
 
@@ -265,10 +297,10 @@ function renderAuth(pendingOrderId) {
     <section class="section card" style="max-width:480px">
       <h1 style="margin:0 0 0.5rem;font-size:1.35rem">Вход по почте</h1>
       <p class="muted">${pendingOrderId
-    ? "Оплата прошла. Войдите той же почтой, что указали при оплате — откроется курс."
-    : "Отправим ссылку для входа. Пароль не нужен."}</p>
+    ? "Оплата прошла. Укажите ту же почту — пришлём ссылку для входа. После перехода откроется курс."
+    : authEmailHint()}</p>
       <label class="profile-form" style="display:grid;gap:0.35rem">Почта<input type="email" id="auth-email" autocomplete="email" placeholder="you@mail.ru"></label>
-      <button type="button" class="btn btn--accent" id="auth-send" style="margin-top:0.75rem">Получить ссылку</button>
+      <button type="button" class="btn btn--accent" id="auth-send" style="margin-top:0.75rem">Получить ссылку на почту</button>
     </section>
   `;
   const emailInput = root.querySelector("#auth-email");
@@ -481,9 +513,9 @@ function openPayModal() {
   backdrop.innerHTML = `
     <div class="modal" role="dialog" aria-labelledby="pay-title">
       <h2 id="pay-title">Запись на курс</h2>
-      <p class="muted">Почта для чека и входа после оплаты.</p>
+      <p class="muted">Почта для чека и для входа: после оплаты на неё же придёт ссылка для регистрации в курсе.</p>
       <input type="email" id="pay-email" placeholder="you@mail.ru" autocomplete="email">
-      <button type="button" class="btn btn--accent" id="pay-go" style="width:100%">Перейти к оплате · ${formatPrice(cfg.coursePriceRub)}</button>
+      <button type="button" class="btn btn--accent" id="pay-go" style="width:100%">Перейти к оплате · ${formatPrice(activeCoursePrice())}</button>
       <button type="button" class="btn btn--ghost" id="pay-cancel" style="width:100%;margin-top:0.5rem">Отмена</button>
     </div>
   `;

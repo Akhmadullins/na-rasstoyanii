@@ -379,7 +379,6 @@ function renderLanding() {
         </article>
       </div>
     </section>
-    <section class="section card reviews" id="reviews"></section>
   `;
   root.querySelector("#cta-pay").addEventListener("click", () => openPayModal());
   const cta2 = root.querySelector("#cta-pay-2");

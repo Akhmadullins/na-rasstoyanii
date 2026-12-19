@@ -5,13 +5,13 @@ window.PLATFORM_CONFIG = {
     ? location.origin + location.pathname.replace(/\/$/, "") + "/"
     : "https://akhmadullins.github.io/na-rasstoyanii/",
   /** Оплата в ЮKassa; цена пилота дублируется в PLATFORM_COURSE_PRICE_RUB на Supabase */
-  coursePriceRub: 4990,
-  coursePriceRegularRub: 6990,
+  coursePriceRub: 3990,
+  coursePriceRegularRub: 8990,
   pricing: {
     course: {
       title: "Месяц «Ждать и жить»",
-      pilotRub: 4990,
-      regularRub: 6990,
+      pilotRub: 3990,
+      regularRub: 8990,
       note: "Материалы, аудио, трекер, первая неделя курса. Вход после оплаты по ссылке из письма на почту.",
     },
     courseLive: {

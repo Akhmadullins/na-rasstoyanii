@@ -106,7 +106,6 @@ function openLesson(lessonId) {
 }
 
 function isLessonUnlocked(lessonId) {
-  if (cfg.previewOpenCourse) return true;
   if (isComplimentaryEmail()) return true;
   const list = state.enrollment?.unlocked_lessons ?? [];
   return list.includes(lessonId);
@@ -114,7 +113,6 @@ function isLessonUnlocked(lessonId) {
 
 function isItemLocked(item) {
   if (item.kind === "call") return false;
-  if (cfg.previewOpenCourse) return false;
   if (isComplimentaryEmail()) return false;
   return !isLessonUnlocked(item.id);
 }
@@ -215,15 +213,6 @@ function renderTopbar() {
       btn("Трекер", () => navigate("tracker"), state.route === "tracker"),
       btn("Профиль", () => navigate("profile"), state.route === "profile"),
       btn("Выйти", () => supabase.auth.signOut(), false, true),
-    );
-    return;
-  }
-  if (cfg.previewOpenCourse) {
-    topbarActions.append(
-      btn("Главная", () => navigate("landing"), state.route === "landing"),
-      btn("Курс", () => navigate("course"), state.route === "course" || state.route === "lesson"),
-      btn("Войти", () => navigate("course"), state.route === "course" || state.route === "lesson", true),
-      btn(`Записаться · ${formatPrice(activeCoursePrice())}`, () => openPayModal(), false, false, true),
     );
     return;
   }
@@ -450,7 +439,7 @@ function renderWeekRhythm(week) {
 }
 
 function renderCourse() {
-  if (!courseIsOpen()) return navigate("auth");
+  if (!state.enrollment) return navigate("auth");
   const calls = cfg.groupCalls ?? {};
   let weeksHtml = "";
   for (const week of window.COURSE_WEEKS) {
@@ -471,12 +460,8 @@ function renderCourse() {
   }
   const jump = window.COURSE_WEEKS.map((w) =>
     `<a class="course-jump" href="#week-${w.id}">Нед. ${w.num}</a>`).join("");
-  const previewBanner = cfg.previewOpenCourse && !state.enrollment
-    ? `<p class="preview-banner">Открытый просмотр курса для ознакомления. Участницам нужна запись и вход по почте.</p>`
-    : "";
   root.innerHTML = wrapAppPage("course", `
     <section class="section course-hub">
-      ${previewBanner}
       <img class="course-hub__float course-hub__float--l" src="assets/img/woman-third.png" alt="" aria-hidden="true">
       <img class="course-hub__float course-hub__float--r" src="assets/img/sobaka.png" alt="" aria-hidden="true">
       <div class="course-hub__hero">
@@ -493,7 +478,7 @@ function renderCourse() {
 }
 
 function renderLesson() {
-  if (!courseIsOpen()) return navigate("auth");
+  if (!state.enrollment) return navigate("auth");
   const id = state.lessonId;
   const found = window.findCourseItem(id);
   if (!found) {

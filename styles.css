@@ -218,15 +218,6 @@ main {
   align-items: stretch;
 }
 
-.preview-banner {
-  margin: 0 0 1rem;
-  padding: 0.65rem 0.9rem;
-  border-radius: 10px;
-  font-size: 0.88rem;
-  color: var(--muted);
-  background: var(--accent-soft);
-  border: 1px solid rgba(180, 0, 0, 0.12);
-}
 
 @media (max-width: 840px) {
   .hero {

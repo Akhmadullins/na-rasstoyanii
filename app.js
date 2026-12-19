@@ -268,42 +268,39 @@ function renderLanding() {
   const live = cfg.pricing?.courseLive ?? {};
   const pilot = activeCoursePrice();
   const regular = pr.regularRub ?? cfg.coursePriceRegularRub ?? null;
-  const deco = cfg.deco?.landing ?? [];
-  const decoMid = cfg.deco?.mid ?? [];
-  const decoPrice = cfg.deco?.pricing ?? [];
   const psyPhoto = psy.photo?.trim();
   const avatarHtml = psyPhoto
     ? `<img class="psy__photo" src="${psyPhoto}" alt="${esc(psy.name)}" width="72" height="72">`
     : `<div class="psy__avatar" aria-hidden="true">${psy.name.slice(0, 1)}</div>`;
   root.innerHTML = `
-    <section class="hero section hero--rich">
-      <div class="hero__glow" aria-hidden="true"></div>
-      ${deco[0] ? `<img class="hero__deco hero__deco--l" src="${deco[0]}" alt="" aria-hidden="true">` : ""}
-      ${deco[1] ? `<img class="hero__deco hero__deco--r" src="${deco[1]}" alt="" aria-hidden="true">` : ""}
-      <div class="hero__main">
+    <section class="hero section hero--clean">
+      <div class="hero__copy">
         <p class="hero__kicker">На расстоянии</p>
         <h1>Ждать и жить</h1>
         <p class="lead">30 дней для девушек, которые ждут близкого из армии: истории как в PDF, аудио-практики, трекер и групповые созвоны по пятницам.</p>
         <button type="button" class="btn btn--accent" id="cta-pay">Записаться · ${formatPrice(pilot)}</button>
-        <p class="muted" style="margin-top:0.75rem">${authEmailHint()}</p>
+        <p class="muted hero__hint">${authEmailHint()}</p>
       </div>
-      <div class="card card--accent hero__card">
-        <p class="muted">В месяц</p>
-        <ul>
-          <li>4 недели — карта состояний, SOS, созвон, план</li>
-          <li>4 аудио-практики в кабинете</li>
-          <li>4 групповых встречи с психологом (пятницы)</li>
-          <li>трекер на 14 эмоций и профиль с датами</li>
-        </ul>
-        ${deco[2] ? `<img class="hero__deco hero__deco--card" src="${deco[2]}" alt="" aria-hidden="true">` : ""}
+      <div class="hero__side">
+        <div class="card card--accent hero__card">
+          <p class="muted">В месяц</p>
+          <ul class="hero__list">
+            <li>4 недели — карта состояний, SOS, созвон, план</li>
+            <li>4 аудио-практики в кабинете</li>
+            <li>4 групповых встречи с психологом (пятницы)</li>
+            <li>трекер на 14 эмоций и профиль с датами</li>
+          </ul>
+        </div>
       </div>
     </section>
-    <section class="section section--deco grid-2 landing-mid landing-strip">
-      <div class="landing-strip__line" aria-hidden="true"></div>
-      ${decoMid[0] ? `<img class="landing-deco landing-deco--mid-l" src="${decoMid[0]}" alt="" aria-hidden="true">` : ""}
-      ${decoMid[1] ? `<img class="landing-deco landing-deco--mid-r" src="${decoMid[1]}" alt="" aria-hidden="true">` : ""}
-      <article class="card card--psy">
-        <h2 style="margin-top:0;font-size:1.15rem">Психолог</h2>
+    <div class="landing-icons" aria-hidden="true">
+      <img src="assets/img/hearts.png" alt="">
+      <img src="assets/img/zhenshchina.png" alt="">
+      <img src="assets/img/walks-away.png" alt="">
+    </div>
+    <section class="section grid-2 landing-mid">
+      <article class="card">
+        <h2 class="card__title">Психолог</h2>
         <div class="psy">
           ${avatarHtml}
           <div>
@@ -313,10 +310,9 @@ function renderLanding() {
           </div>
         </div>
       </article>
-      <article class="card card--program">
-        <img class="landing-deco landing-deco--program" src="assets/img/hearts.png" alt="" aria-hidden="true">
-        <h2 style="margin-top:0;font-size:1.15rem">Программа</h2>
-        <ol class="muted" style="margin:0;padding-left:1.2rem">
+      <article class="card">
+        <h2 class="card__title">Программа</h2>
+        <ol class="muted card__list-ol">
           <li>Понять — карта + заземление</li>
           <li>Успокоить — SOS, дни без связи, дыхание и сон</li>
           <li>Сказать — созвон и фразы</li>
@@ -325,10 +321,8 @@ function renderLanding() {
         </ol>
       </article>
     </section>
-    <section class="section section--deco landing-pricing" id="pricing">
-      ${decoPrice[0] ? `<img class="landing-deco landing-deco--price-l" src="${decoPrice[0]}" alt="" aria-hidden="true">` : ""}
-      ${decoPrice[1] ? `<img class="landing-deco landing-deco--price-r" src="${decoPrice[1]}" alt="" aria-hidden="true">` : ""}
-      <h2 style="margin:0 0 1rem">Тарифы</h2>
+    <section class="section landing-pricing" id="pricing">
+      <h2 class="section__title">Тарифы</h2>
       <div class="grid-2">
         <article class="card card--accent">
           <p class="muted" style="margin:0">Первый набор</p>

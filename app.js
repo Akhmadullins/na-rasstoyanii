@@ -166,10 +166,6 @@ function isComplimentaryEmail() {
   return (cfg.complimentaryEmails ?? []).some((e) => String(e).trim().toLowerCase() === email);
 }
 
-function courseIsOpen() {
-  return Boolean(state.enrollment || cfg.previewOpenCourse);
-}
-
 async function claimOrder(orderId) {
   if (!state.session?.access_token) return false;
   const res = await fetch(fnUrl("claim-platform-order"), {

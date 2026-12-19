@@ -12,7 +12,7 @@ window.PLATFORM_CONFIG = {
       title: "Месяц «Ждать и жить»",
       pilotRub: 3990,
       regularRub: 8990,
-      note: "Материалы, аудио, трекер, первая неделя курса. Вход после оплаты по ссылке из письма на почту.",
+      note: "4 недели: истории как в PDF, аудио, трекер, групповые созвоны по пятницам. Вход по ссылке из письма на почту.",
     },
     courseLive: {
       title: "Месяц + 4 встречи с психологом",
@@ -21,10 +21,22 @@ window.PLATFORM_CONFIG = {
       note: "Откроем после первого набора. Ориентир — около 10 000 ₽ за месяц с живыми созвонами.",
     },
   },
+  /** Доступ без оплаты (сервер: PLATFORM_GRANT_EMAILS в Supabase) */
+  complimentaryEmails: ["seva_ah@icloud.com"],
+  /** Групповые встречи — каждую пятницу недели курса */
+  groupCalls: {
+    note: "Каждую пятницу вашей недели курса — групповой Zoom с психологом. Ссылку и время пришлём в чат участниц.",
+    duration: "около 60 минут",
+  },
+  deco: {
+    landing: ["assets/img/zhenshchina.png", "assets/img/hearts.png", "assets/img/sobaka.png"],
+    mid: ["assets/img/walks-away.png", "assets/img/trail.png"],
+    pricing: ["assets/img/muzhchina.png", "assets/img/woman-third.png"],
+  },
   psychologist: {
     name: "Арина",
     title: "Психолог, магистратура «Кризисная психология»",
-    photo: "",
+    photo: "assets/img/arina.jpg",
     telegram: "https://t.me/psychologistdmb",
   },
 };

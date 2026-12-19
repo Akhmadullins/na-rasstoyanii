@@ -93,14 +93,28 @@ function weekDates(start) {
 function navigate(route, extra = {}) {
   state.route = route;
   Object.assign(state, extra);
-  const hash = route === "landing" ? "" : `#/${route}`;
+  let hash = "";
+  if (route === "landing") hash = "";
+  else if (route === "lesson" && extra.lessonId) hash = `#/lesson/${extra.lessonId}`;
+  else hash = `#/${route}`;
   if (location.hash !== hash) location.hash = hash;
   render();
 }
 
+function openLesson(lessonId) {
+  navigate("lesson", { lessonId });
+}
+
 function isLessonUnlocked(lessonId) {
+  if (isComplimentaryEmail()) return true;
   const list = state.enrollment?.unlocked_lessons ?? [];
   return list.includes(lessonId);
+}
+
+function isItemLocked(item) {
+  if (item.kind === "call") return false;
+  if (isComplimentaryEmail()) return false;
+  return !isLessonUnlocked(item.id);
 }
 
 async function refreshSession() {
@@ -144,6 +158,12 @@ async function loadWeekEntries() {
     .gte("entry_date", since);
   for (const row of recentRes.data ?? []) map[row.entry_date] = row;
   state.weekEntries = map;
+}
+
+function isComplimentaryEmail() {
+  const email = state.user?.email?.trim().toLowerCase();
+  if (!email) return false;
+  return (cfg.complimentaryEmails ?? []).some((e) => String(e).trim().toLowerCase() === email);
 }
 
 async function claimOrder(orderId) {
@@ -226,29 +246,43 @@ function renderLanding() {
   const live = cfg.pricing?.courseLive ?? {};
   const pilot = activeCoursePrice();
   const regular = pr.regularRub ?? cfg.coursePriceRegularRub ?? null;
+  const deco = cfg.deco?.landing ?? [];
+  const decoMid = cfg.deco?.mid ?? [];
+  const decoPrice = cfg.deco?.pricing ?? [];
+  const psyPhoto = psy.photo?.trim();
+  const avatarHtml = psyPhoto
+    ? `<img class="psy__photo" src="${psyPhoto}" alt="${esc(psy.name)}" width="72" height="72">`
+    : `<div class="psy__avatar" aria-hidden="true">${psy.name.slice(0, 1)}</div>`;
   root.innerHTML = `
-    <section class="hero section">
-      <div>
+    <section class="hero section hero--rich">
+      <div class="hero__glow" aria-hidden="true"></div>
+      ${deco[0] ? `<img class="hero__deco hero__deco--l" src="${deco[0]}" alt="" aria-hidden="true">` : ""}
+      ${deco[1] ? `<img class="hero__deco hero__deco--r" src="${deco[1]}" alt="" aria-hidden="true">` : ""}
+      <div class="hero__main">
+        <p class="hero__kicker">На расстоянии</p>
         <h1>Ждать и жить</h1>
-        <p class="lead">30 дней поддержки для девушек, которые ждут близкого из армии. Понять, что с вами происходит, отметить состояния в трекере и опереться на практики.</p>
+        <p class="lead">30 дней для девушек, которые ждут близкого из армии: истории как в PDF, аудио-практики, трекер и групповые созвоны по пятницам.</p>
         <button type="button" class="btn btn--accent" id="cta-pay">Записаться · ${formatPrice(pilot)}</button>
         <p class="muted" style="margin-top:0.75rem">${authEmailHint()}</p>
       </div>
-      <div class="card card--accent">
+      <div class="card card--accent hero__card">
         <p class="muted">В месяц</p>
         <ul>
-          <li>первая неделя курса с первым занятием</li>
-          <li>трекер состояний на 14 эмоций</li>
-          <li>комментарий к дню и аналитика за неделю</li>
-          <li>профиль с датами призыва и дембеля</li>
+          <li>4 недели — карта состояний, SOS, созвон, план</li>
+          <li>4 аудио-практики в кабинете</li>
+          <li>4 групповых встречи с психологом (пятницы)</li>
+          <li>трекер на 14 эмоций и профиль с датами</li>
         </ul>
+        ${deco[2] ? `<img class="hero__deco hero__deco--card" src="${deco[2]}" alt="" aria-hidden="true">` : ""}
       </div>
     </section>
-    <section class="section grid-2">
-      <article class="card">
+    <section class="section section--deco grid-2 landing-mid">
+      ${decoMid[0] ? `<img class="landing-deco landing-deco--mid-l" src="${decoMid[0]}" alt="" aria-hidden="true">` : ""}
+      ${decoMid[1] ? `<img class="landing-deco landing-deco--mid-r" src="${decoMid[1]}" alt="" aria-hidden="true">` : ""}
+      <article class="card card--psy">
         <h2 style="margin-top:0;font-size:1.15rem">Психолог</h2>
         <div class="psy">
-          <div class="psy__avatar" aria-hidden="true">${psy.name.slice(0, 1)}</div>
+          ${avatarHtml}
           <div>
             <p style="margin:0;font-weight:600">${psy.name}</p>
             <p class="muted" style="margin:0.25rem 0 0">${psy.title}</p>
@@ -256,17 +290,21 @@ function renderLanding() {
           </div>
         </div>
       </article>
-      <article class="card">
+      <article class="card card--program">
+        <img class="landing-deco landing-deco--program" src="assets/img/hearts.png" alt="" aria-hidden="true">
         <h2 style="margin-top:0;font-size:1.15rem">Программа</h2>
         <ol class="muted" style="margin:0;padding-left:1.2rem">
-          <li>Понять — карта состояний</li>
-          <li>Успокоить — дни без связи</li>
-          <li>Сказать — созвон и окружение</li>
-          <li>Принять и жить — план на три месяца</li>
+          <li>Понять — карта + заземление</li>
+          <li>Успокоить — SOS, дни без связи, дыхание и сон</li>
+          <li>Сказать — созвон и фразы</li>
+          <li>Принять и жить — план + письмо себе</li>
+          <li>Каждую пятницу — созвон с психологом</li>
         </ol>
       </article>
     </section>
-    <section class="section" id="pricing">
+    <section class="section section--deco landing-pricing" id="pricing">
+      ${decoPrice[0] ? `<img class="landing-deco landing-deco--price-l" src="${decoPrice[0]}" alt="" aria-hidden="true">` : ""}
+      ${decoPrice[1] ? `<img class="landing-deco landing-deco--price-r" src="${decoPrice[1]}" alt="" aria-hidden="true">` : ""}
       <h2 style="margin:0 0 1rem">Тарифы</h2>
       <div class="grid-2">
         <article class="card card--accent">
@@ -317,25 +355,134 @@ function renderAuth(pendingOrderId) {
   });
 }
 
+function itemKindLabel(item) {
+  if (item.kind === "audio") return "Аудио";
+  if (item.kind === "call") return "Пятница";
+  return "Чтение";
+}
+
+function renderItemExtras(item, week) {
+  const calls = cfg.groupCalls ?? {};
+  let extra = "";
+  if (item.kind === "audio" && item.audioSrc) {
+    extra = `
+      <div class="lesson-audio">
+        <audio controls preload="metadata" src="${item.audioSrc}"></audio>
+        <p class="muted">Можно слушать с телефона.</p>
+      </div>`;
+  }
+  if (item.kind === "call") {
+    extra = `
+      <div class="lesson-call card card--accent">
+        <p><strong>Пятница ${item.callWeek ?? week.num}-й недели курса</strong></p>
+        <p class="muted">${calls.note ?? "Групповой созвон с психологом — ссылку пришлём в чат участниц."}</p>
+        <p class="muted">${calls.duration ? `Длительность: ${calls.duration}.` : ""}</p>
+        <p>К созвону можно принести вопросы из трекера и из истории этой недели.</p>
+      </div>`;
+  }
+  if (item.pdfTitle) {
+    extra += `<p class="lesson-pdf-note muted">Текст PDF «${esc(item.pdfTitle)}» — читайте здесь; файл для сохранения можно скачать позже.</p>`;
+  }
+  return extra;
+}
+
+function renderCourseItemArticle(item, week) {
+  const locked = isItemLocked(item);
+  const kind = itemKindLabel(item);
+  const callClass = item.kind === "call" ? " course-lesson--call" : "";
+  const body = locked
+    ? `<p class="muted">Материал откроется, когда дойдёте до этой недели по расписанию набора.</p>`
+    : `${renderItemExtras(item, week)}<div class="lesson-prose">${item.body ?? ""}</div>`;
+  return `
+    <article class="course-lesson${callClass}${locked ? " is-locked" : ""}" id="lesson-${item.id}">
+      <header class="course-lesson__head">
+        <span class="course-card__kind">${kind}</span>
+        <h3>${esc(item.title)}</h3>
+        <p class="muted">${item.summary ?? ""}</p>
+      </header>
+      ${body}
+    </article>`;
+}
+
+function renderWeekRhythm(week) {
+  if (!week.dailyRhythm?.length) return "";
+  const rows = week.dailyRhythm.map((row) => `
+    <li><span class="rhythm__day">${esc(row.day)}</span><span>${esc(row.text)}</span></li>`).join("");
+  return `
+    <div class="week-rhythm card">
+      <h3 class="week-rhythm__title">Ритм недели</h3>
+      <p class="muted week-rhythm__hint">Не обязательная «школа» — подсказки, что можно делать между трекером и созвоном.</p>
+      <ul class="week-rhythm__list">${rows}</ul>
+    </div>`;
+}
+
 function renderCourse() {
   if (!state.enrollment) return navigate("auth");
-  const parts = [];
+  const calls = cfg.groupCalls ?? {};
+  let weeksHtml = "";
   for (const week of window.COURSE_WEEKS) {
-    let lessonsHtml = "";
-    for (const lesson of week.lessons) {
-      const locked = lesson.locked || !isLessonUnlocked(lesson.id);
-      lessonsHtml += `
-        <article class="lesson${locked ? " is-locked" : ""}" data-lesson="${lesson.id}">
-          <div class="lesson__tag">Неделя · ${week.title}</div>
-          <h3 style="margin:0.15rem 0">${lesson.title}</h3>
-          <p class="muted" style="margin:0">${lesson.summary ?? ""}</p>
-          ${!locked && lesson.body ? `<div class="lesson__body">${lesson.body}</div>` : ""}
-          ${locked ? `<p class="muted" style="margin:0.75rem 0 0">Занятие откроется позже.</p>` : ""}
-        </article>`;
-    }
-    parts.push(`<div class="week-block"><h2>${week.title}</h2><p class="muted">${week.subtitle}</p>${lessonsHtml}</div>`);
+    const lessons = week.items.map((item) => renderCourseItemArticle(item, week)).join("");
+    weeksHtml += `
+      <article class="course-week" id="week-${week.id}">
+        <div class="course-week__head">
+          ${week.deco ? `<img class="course-week__deco" src="${week.deco}" alt="" aria-hidden="true">` : ""}
+          <div>
+            <p class="course-week__num">Неделя ${week.num}</p>
+            <h2>${week.title}</h2>
+            <p class="muted">${week.subtitle}</p>
+          </div>
+        </div>
+        ${renderWeekRhythm(week)}
+        <div class="course-week__lessons">${lessons}</div>
+      </article>`;
   }
-  root.innerHTML = `<section class="section"><h1 style="margin-top:0">Курс</h1>${parts.join("")}</section>`;
+  const jump = window.COURSE_WEEKS.map((w) =>
+    `<a class="course-jump" href="#week-${w.id}">Нед. ${w.num}</a>`).join("");
+  root.innerHTML = `
+    <section class="section course-hub">
+      <div class="course-hub__hero">
+        <img class="course-hub__deco" src="assets/img/muzhchina.png" alt="" aria-hidden="true">
+        <div>
+          <h1 style="margin:0">Курс · 4 недели</h1>
+          <p class="muted">Все материалы ниже на одной странице: читайте сверху вниз или переходите по неделям.</p>
+          <p class="muted course-hub__calls">${calls.note ?? ""}</p>
+          <nav class="course-jump-nav" aria-label="Недели">${jump}</nav>
+        </div>
+      </div>
+      ${weeksHtml}
+    </section>`;
+}
+
+function renderLesson() {
+  if (!state.enrollment) return navigate("auth");
+  const id = state.lessonId;
+  const found = window.findCourseItem(id);
+  if (!found) {
+    showToast("Урок не найден");
+    return navigate("course");
+  }
+  const { week, item } = found;
+  if (isItemLocked(item)) {
+    showToast("Материал ещё закрыт");
+    return navigate("course");
+  }
+  const kind = itemKindLabel(item);
+  root.innerHTML = `
+    <article class="section lesson-page">
+      <button type="button" class="btn btn--ghost lesson-back" id="lesson-back">← К курсу</button>
+      <header class="lesson-page__head">
+        ${week.deco ? `<img class="lesson-page__deco" src="${week.deco}" alt="" aria-hidden="true">` : ""}
+        <div>
+          <p class="lesson-page__meta">Неделя ${week.num} · ${week.title} · ${kind}</p>
+          <h1>${esc(item.title)}</h1>
+          <p class="muted">${item.summary ?? ""}</p>
+        </div>
+      </header>
+      ${renderItemExtras(item, week)}
+      <div class="lesson-prose">${item.body ?? ""}</div>
+    </article>`;
+  root.querySelector("#lesson-back").addEventListener("click", () => navigate("course"));
+  window.scrollTo(0, 0);
 }
 
 function emotionStats(days = 7) {
@@ -542,9 +689,15 @@ function openPayModal() {
 }
 
 function parseHash() {
-  const h = location.hash.replace(/^#\/?/, "");
-  if (!h) return state.enrollment ? "course" : "landing";
-  return h.split("/")[0] || "landing";
+  const raw = location.hash.replace(/^#\/?/, "");
+  const parts = raw.split("/").filter(Boolean);
+  if (!parts.length) return state.enrollment ? "course" : "landing";
+  if (parts[0] === "lesson" && parts[1]) {
+    state.lessonId = parts[1];
+    return "lesson";
+  }
+  state.lessonId = null;
+  return parts[0] || "landing";
 }
 
 function render() {
@@ -552,6 +705,7 @@ function render() {
   if (state.route === "landing") renderLanding();
   else if (state.route === "auth") renderAuth(state.pendingOrderId);
   else if (state.route === "course") renderCourse();
+  else if (state.route === "lesson") renderLesson();
   else if (state.route === "tracker") renderTracker();
   else if (state.route === "profile") renderProfile();
 }
@@ -561,8 +715,8 @@ async function boot() {
   await handlePaymentReturn();
   await refreshSession();
 
-  if (state.user && !state.enrollment) {
-    await claimOrder(null);
+  if (state.user) {
+    if (!state.enrollment || isComplimentaryEmail()) await claimOrder(null);
   }
 
   await loadEnrollment();
@@ -581,6 +735,7 @@ async function boot() {
     if (event === "SIGNED_IN") {
       await track("auth_success");
       await claimOrder(state.pendingOrderId || null);
+      if (isComplimentaryEmail()) await claimOrder(null);
       await loadEnrollment();
       await loadProfile();
       if (state.enrollment) navigate("course");

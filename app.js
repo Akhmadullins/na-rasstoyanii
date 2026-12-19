@@ -240,6 +240,28 @@ function authEmailHint() {
   return "Регистрация по почте: на тот же адрес придёт ссылка для входа. Пароль не нужен — откройте письмо и нажмите ссылку.";
 }
 
+function appPageDecos(variant) {
+  const list = cfg.deco?.[variant] ?? [];
+  const slots = [
+    "app-deco app-deco--a",
+    "app-deco app-deco--b",
+    "app-deco app-deco--c",
+    "app-deco app-deco--d",
+  ];
+  return list.map((src, i) =>
+    `<img class="${slots[i] ?? "app-deco"}" src="${src}" alt="" aria-hidden="true">`).join("");
+}
+
+function wrapAppPage(variant, innerHtml) {
+  return `
+    <div class="app-page app-page--${variant}">
+      <div class="app-page__mesh" aria-hidden="true"></div>
+      <div class="app-page__glow" aria-hidden="true"></div>
+      ${appPageDecos(variant)}
+      <div class="app-page__content">${innerHtml}</div>
+    </div>`;
+}
+
 function renderLanding() {
   const psy = cfg.psychologist;
   const pr = cfg.pricing?.course ?? {};
@@ -276,7 +298,8 @@ function renderLanding() {
         ${deco[2] ? `<img class="hero__deco hero__deco--card" src="${deco[2]}" alt="" aria-hidden="true">` : ""}
       </div>
     </section>
-    <section class="section section--deco grid-2 landing-mid">
+    <section class="section section--deco grid-2 landing-mid landing-strip">
+      <div class="landing-strip__line" aria-hidden="true"></div>
       ${decoMid[0] ? `<img class="landing-deco landing-deco--mid-l" src="${decoMid[0]}" alt="" aria-hidden="true">` : ""}
       ${decoMid[1] ? `<img class="landing-deco landing-deco--mid-r" src="${decoMid[1]}" alt="" aria-hidden="true">` : ""}
       <article class="card card--psy">
@@ -331,8 +354,9 @@ function renderLanding() {
 }
 
 function renderAuth(pendingOrderId) {
-  root.innerHTML = `
-    <section class="section card" style="max-width:480px">
+  root.innerHTML = wrapAppPage("auth", `
+    <section class="section auth-panel card card--accent">
+      <img class="auth-panel__deco" src="assets/img/sobaka.png" alt="" aria-hidden="true">
       <h1 style="margin:0 0 0.5rem;font-size:1.35rem">Вход по почте</h1>
       <p class="muted">${pendingOrderId
     ? "Оплата прошла. Укажите ту же почту — пришлём ссылку для входа. После перехода откроется курс."
@@ -340,7 +364,7 @@ function renderAuth(pendingOrderId) {
       <label class="profile-form" style="display:grid;gap:0.35rem">Почта<input type="email" id="auth-email" autocomplete="email" placeholder="you@mail.ru"></label>
       <button type="button" class="btn btn--accent" id="auth-send" style="margin-top:0.75rem">Получить ссылку на почту</button>
     </section>
-  `;
+  `);
   const emailInput = root.querySelector("#auth-email");
   root.querySelector("#auth-send").addEventListener("click", async () => {
     const email = emailInput.value.trim().toLowerCase();
@@ -438,8 +462,10 @@ function renderCourse() {
   }
   const jump = window.COURSE_WEEKS.map((w) =>
     `<a class="course-jump" href="#week-${w.id}">Нед. ${w.num}</a>`).join("");
-  root.innerHTML = `
+  root.innerHTML = wrapAppPage("course", `
     <section class="section course-hub">
+      <img class="course-hub__float course-hub__float--l" src="assets/img/woman-third.png" alt="" aria-hidden="true">
+      <img class="course-hub__float course-hub__float--r" src="assets/img/sobaka.png" alt="" aria-hidden="true">
       <div class="course-hub__hero">
         <img class="course-hub__deco" src="assets/img/muzhchina.png" alt="" aria-hidden="true">
         <div>
@@ -450,7 +476,7 @@ function renderCourse() {
         </div>
       </div>
       ${weeksHtml}
-    </section>`;
+    </section>`);
 }
 
 function renderLesson() {
@@ -530,7 +556,7 @@ function renderTracker() {
     bars += `<div class="bar-row"><span>${emo.label}</span><div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div><span>${v}</span></div>`;
   }
 
-  root.innerHTML = `
+  root.innerHTML = wrapAppPage("tracker", `
     <section class="section">
       <div class="tracker-head">
         <h1 style="margin:0">Дневник состояний</h1>
@@ -541,7 +567,7 @@ function renderTracker() {
       </div>
       <p class="muted">Отметьте круги за день. Неделя с ${dates[0]} по ${dates[6]}.</p>
       <div class="tracker-layout">
-        <article class="card" style="overflow:auto">
+        <article class="card tracker-card" style="overflow:auto">
           <table class="tracker-grid"><thead>${gridHead}</thead><tbody>${gridBody}</tbody></table>
           <label class="muted">Комментарий к ${selected}
             <textarea class="comment-box" id="tracker-comment" placeholder="Что было сегодня, если хотите записать">${selectedEntry.comment ?? ""}</textarea>
@@ -552,10 +578,13 @@ function renderTracker() {
           <h3>За 7 дней</h3>
           <p class="muted" style="margin-top:0">Чаще всего отмечали:</p>
           ${bars || "<p class=\"muted\">Пока нет отметок.</p>"}
+          <div class="tracker-aside-deco" aria-hidden="true">
+            <img src="assets/img/trail.png" alt="">
+          </div>
         </aside>
       </div>
     </section>
-  `;
+  `);
 
   root.querySelector("#week-prev").addEventListener("click", () => {
     state.trackerWeekStart = addDays(state.trackerWeekStart, -7);
@@ -618,19 +647,45 @@ async function refreshTracker() {
 function renderProfile() {
   if (!state.enrollment) return navigate("auth");
   const p = state.profile ?? {};
-  root.innerHTML = `
-    <section class="section card" style="max-width:520px">
-      <h1 style="margin-top:0">Профиль</h1>
-      <form class="profile-form" id="profile-form">
-        <label>Как вас зовут<input name="display_name" value="${esc(p.display_name ?? "")}"></label>
-        <label>Как называть его в материалах<input name="partner_label" placeholder="имя или «он»" value="${esc(p.partner_label ?? "")}"></label>
-        <label>Дата призыва<input type="date" name="callup_date" value="${p.callup_date ?? ""}"></label>
-        <label>Дата дембеля<input type="date" name="dembel_date" value="${p.dembel_date ?? ""}"></label>
-        <button type="submit" class="btn btn--accent">Сохранить</button>
-      </form>
-      <p class="muted">Эти даты попадут в ваши материалы, когда мы подключим персональные PDF.</p>
+  const psy = cfg.psychologist;
+  const photo = psy.photo?.trim();
+  root.innerHTML = wrapAppPage("profile", `
+    <section class="section profile-layout">
+      <article class="card profile-card">
+        <header class="profile-card__head">
+          ${photo ? `<img class="profile-card__photo" src="${photo}" alt="">` : ""}
+          <div>
+            <h1 style="margin:0">Профиль</h1>
+            <p class="muted" style="margin:0.35rem 0 0">Для курса и будущих персональных материалов</p>
+          </div>
+        </header>
+        <form class="profile-form" id="profile-form">
+          <label>Как вас зовут<input name="display_name" value="${esc(p.display_name ?? "")}"></label>
+          <label>Как называть его в материалах<input name="partner_label" placeholder="имя или «он»" value="${esc(p.partner_label ?? "")}"></label>
+          <label>Дата призыва<input type="date" name="callup_date" value="${p.callup_date ?? ""}"></label>
+          <label>Дата дембеля<input type="date" name="dembel_date" value="${p.dembel_date ?? ""}"></label>
+          <button type="submit" class="btn btn--accent">Сохранить</button>
+        </form>
+        <p class="muted">Даты подставятся в ваши PDF, когда включим выгрузку.</p>
+      </article>
+      <aside class="profile-aside">
+        <div class="card card--accent profile-aside__tip">
+          <p class="muted" style="margin:0 0 0.35rem">Совет от ${esc(psy.name)}</p>
+          <p style="margin:0;font-size:0.95rem;line-height:1.45">Имя и «как называть его» помогают материалам звучать про вас, а не абстрактно. Даты — не для счётчика, а чтобы план на месяц был с опорой на реальность.</p>
+        </div>
+        <div class="profile-aside__visual card">
+          <img src="assets/img/muzhchina.png" alt="" aria-hidden="true">
+          <img src="assets/img/hearts.png" alt="" aria-hidden="true" class="profile-aside__hearts">
+          <p class="muted" style="margin:0;font-size:0.85rem">Ожидание — это марафон. Профиль помогает курсу и трекеру быть ближе к вашей ситуации.</p>
+        </div>
+        <ul class="profile-aside__list muted">
+          <li>Трекер — каждый вечер</li>
+          <li>Курс — сверху вниз по неделям</li>
+          <li>Пятница — созвон с психологом</li>
+        </ul>
+      </aside>
     </section>
-  `;
+  `);
   root.querySelector("#profile-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);

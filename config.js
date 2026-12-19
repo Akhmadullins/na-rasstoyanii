@@ -32,6 +32,10 @@ window.PLATFORM_CONFIG = {
     landing: ["assets/img/zhenshchina.png", "assets/img/hearts.png", "assets/img/sobaka.png"],
     mid: ["assets/img/walks-away.png", "assets/img/trail.png"],
     pricing: ["assets/img/muzhchina.png", "assets/img/woman-third.png"],
+    profile: ["assets/img/hearts.png", "assets/img/zhenshchina.png", "assets/img/walks-away.png", "assets/img/trail.png"],
+    tracker: ["assets/img/sobaka.png", "assets/img/woman-third.png", "assets/img/hearts.png"],
+    course: ["assets/img/walks-away.png", "assets/img/trail.png", "assets/img/hearts.png"],
+    auth: ["assets/img/zhenshchina.png", "assets/img/hearts.png"],
   },
   psychologist: {
     name: "Арина",

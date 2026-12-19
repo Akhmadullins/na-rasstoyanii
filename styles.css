@@ -933,3 +933,214 @@ main {
   margin: 0 0 1rem;
   font-size: 0.88rem;
 }
+
+/* ——— Внутренние страницы: профиль, трекер, курс ——— */
+.app-page {
+  position: relative;
+  margin: 0 -1.25rem;
+  padding: 0.5rem 1.25rem 2.5rem;
+  min-height: 62vh;
+}
+
+.app-page__mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(180, 0, 0, 0.065) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 90%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 90%);
+}
+
+.app-page__glow {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 220px;
+  background: radial-gradient(ellipse 80% 100% at 50% 0%, rgba(180, 0, 0, 0.08), transparent 70%);
+  pointer-events: none;
+}
+
+.app-deco {
+  position: absolute;
+  pointer-events: none;
+  object-fit: contain;
+  z-index: 0;
+  animation: deco-float 10s ease-in-out infinite;
+}
+
+.app-deco--a {
+  left: 0;
+  top: 6%;
+  max-width: min(22vw, 100px);
+  opacity: 0.42;
+}
+
+.app-deco--b {
+  right: 0;
+  top: 10%;
+  max-width: min(20vw, 88px);
+  opacity: 0.38;
+  animation-delay: -3s;
+}
+
+.app-deco--c {
+  left: 2%;
+  bottom: 8%;
+  max-width: min(18vw, 76px);
+  opacity: 0.28;
+  animation-delay: -5s;
+}
+
+.app-deco--d {
+  right: 1%;
+  bottom: 6%;
+  max-width: min(20vw, 90px);
+  opacity: 0.32;
+  animation-delay: -2s;
+}
+
+.app-page__content {
+  position: relative;
+  z-index: 1;
+}
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-card__head {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1.1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile-card__photo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 16px rgba(180, 0, 0, 0.12);
+}
+
+.profile-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.profile-aside__visual {
+  position: relative;
+  overflow: hidden;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 3.5rem;
+}
+
+.profile-aside__visual > img:first-child {
+  position: absolute;
+  right: -0.5rem;
+  top: 0.25rem;
+  max-height: 5.5rem;
+  opacity: 0.55;
+}
+
+.profile-aside__hearts {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.75rem;
+  max-height: 3rem;
+  opacity: 0.85;
+}
+
+.profile-aside__list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.tracker-aside-deco {
+  margin-top: 1rem;
+  text-align: right;
+}
+
+.tracker-aside-deco img {
+  max-height: 4.5rem;
+  opacity: 0.45;
+}
+
+.auth-panel {
+  position: relative;
+  max-width: 440px;
+  margin: 1rem auto 0;
+  overflow: hidden;
+}
+
+.auth-panel__deco {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  max-height: 3.5rem;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.course-hub__float {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.35;
+  animation: deco-float 11s ease-in-out infinite;
+}
+
+.course-hub__float--l {
+  left: -0.5rem;
+  top: 42%;
+  max-width: 4.5rem;
+}
+
+.course-hub__float--r {
+  right: 0;
+  top: 28%;
+  max-width: 4rem;
+  animation-delay: -4s;
+}
+
+.landing-strip {
+  padding-top: 1.5rem;
+}
+
+.landing-strip__line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(180, 0, 0, 0.2), transparent);
+}
+
+.hero--rich {
+  min-height: 320px;
+}
+
+.hero__deco--l,
+.hero__deco--r {
+  max-height: min(44vh, 220px);
+  opacity: 0.55;
+}

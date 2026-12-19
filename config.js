@@ -21,6 +21,8 @@ window.PLATFORM_CONFIG = {
       note: "Откроем после первого набора. Ориентир — около 10 000 ₽ за месяц с живыми созвонами.",
     },
   },
+  /** Временно: курс по «Войти» и #/course без почты (для ссылки психологу) */
+  previewOpenCourse: true,
   /** Доступ без оплаты (сервер: PLATFORM_GRANT_EMAILS в Supabase) */
   complimentaryEmails: ["seva_ah@icloud.com"],
   /** Групповые встречи — каждую пятницу недели курса */

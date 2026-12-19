@@ -648,12 +648,11 @@ function renderProfile() {
   if (!state.enrollment) return navigate("auth");
   const p = state.profile ?? {};
   const psy = cfg.psychologist;
-  const photo = psy.photo?.trim();
+  const psyFrom = psy.nameGenitive ?? psy.name;
   root.innerHTML = wrapAppPage("profile", `
     <section class="section profile-layout">
       <article class="card profile-card">
         <header class="profile-card__head">
-          ${photo ? `<img class="profile-card__photo" src="${photo}" alt="">` : ""}
           <div>
             <h1 style="margin:0">Профиль</h1>
             <p class="muted" style="margin:0.35rem 0 0">Для курса и будущих персональных материалов</p>
@@ -670,7 +669,7 @@ function renderProfile() {
       </article>
       <aside class="profile-aside">
         <div class="card card--accent profile-aside__tip">
-          <p class="muted" style="margin:0 0 0.35rem">Совет от ${esc(psy.name)}</p>
+          <p class="muted" style="margin:0 0 0.35rem">Совет от ${esc(psyFrom)}</p>
           <p style="margin:0;font-size:0.95rem;line-height:1.45">Имя и «как называть его» помогают материалам звучать про вас, а не абстрактно. Даты — не для счётчика, а чтобы план на месяц был с опорой на реальность.</p>
         </div>
         <div class="profile-aside__visual card">

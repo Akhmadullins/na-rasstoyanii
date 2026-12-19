@@ -39,6 +39,7 @@ window.PLATFORM_CONFIG = {
   },
   psychologist: {
     name: "Арина",
+    nameGenitive: "Арины",
     title: "Психолог, магистратура «Кризисная психология»",
     photo: "assets/img/arina.jpg",
     telegram: "https://t.me/psychologistdmb",

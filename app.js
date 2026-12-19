@@ -35,6 +35,33 @@ function visitorId() {
   return id;
 }
 
+const PENDING_ORDER_KEY = "nr_pending_order";
+const PENDING_EMAIL_KEY = "nr_pending_email";
+
+function pendingOrderId() {
+  return state.pendingOrderId || localStorage.getItem(PENDING_ORDER_KEY) || null;
+}
+
+function clearPendingCheckout() {
+  localStorage.removeItem(PENDING_ORDER_KEY);
+  localStorage.removeItem(PENDING_EMAIL_KEY);
+  state.pendingOrderId = null;
+}
+
+async function ensureEnrollmentAccess() {
+  if (!state.user) return;
+  await loadEnrollment();
+  if (state.enrollment) {
+    clearPendingCheckout();
+    return;
+  }
+  const orderId = pendingOrderId();
+  if (orderId) await claimOrder(orderId);
+  if (!state.enrollment) await claimOrder(null);
+  if (isComplimentaryEmail() && state.enrollment) await claimOrder(null);
+  if (state.enrollment) clearPendingCheckout();
+}
+
 function fnUrl(name) {
   return `${cfg.supabaseUrl.replace(/\/$/, "")}/functions/v1/${name}`;
 }
@@ -189,16 +216,29 @@ async function handlePaymentReturn() {
   if (!params.get("paid") || !orderId) return;
 
   await track("pay_return", { orderId });
-  await fetch(fnUrl("sync-platform-payment"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: cfg.anonKey },
-    body: JSON.stringify({ orderId }),
-  });
+  localStorage.setItem(PENDING_ORDER_KEY, orderId);
+  state.pendingOrderId = orderId;
 
-  if (state.session) await claimOrder(orderId);
+  let paidEmail = "";
+  try {
+    const res = await fetch(fnUrl("sync-platform-payment"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.anonKey },
+      body: JSON.stringify({ orderId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data.status === "paid" && data.email) {
+      paidEmail = String(data.email).trim().toLowerCase();
+      localStorage.setItem(PENDING_EMAIL_KEY, paidEmail);
+    }
+  } catch (_) { /* sync/webhook may finish seconds later */ }
+
+  await refreshSession();
+  if (state.session) await ensureEnrollmentAccess();
 
   history.replaceState({}, "", location.pathname + location.hash);
-  navigate(state.enrollment ? "course" : "auth", { pendingOrderId: orderId });
+  if (state.enrollment) navigate("course");
+  else navigate("auth", { pendingOrderId: orderId, pendingPaidEmail: paidEmail });
 }
 
 function renderTopbar() {
@@ -348,21 +388,32 @@ function renderLanding() {
 }
 
 function renderAuth(pendingOrderId) {
+  const savedEmail = state.pendingPaidEmail
+    || localStorage.getItem(PENDING_EMAIL_KEY)
+    || "";
   root.innerHTML = wrapAppPage("auth", `
     <section class="section auth-panel card card--accent">
       <img class="auth-panel__deco" src="assets/img/sobaka.png" alt="" aria-hidden="true">
       <h1 style="margin:0 0 0.5rem;font-size:1.35rem">Вход по почте</h1>
-      <p class="muted">${pendingOrderId
-    ? "Оплата прошла. Укажите ту же почту — пришлём ссылку для входа. После перехода откроется курс."
+      <p class="muted">${pendingOrderId || localStorage.getItem(PENDING_ORDER_KEY)
+    ? "Оплата прошла. Введите <strong>ту же почту</strong>, что при оплате — на неё придёт ссылка для входа. После перехода откроется курс."
     : authEmailHint()}</p>
-      <label class="profile-form" style="display:grid;gap:0.35rem">Почта<input type="email" id="auth-email" autocomplete="email" placeholder="you@mail.ru"></label>
+      <label class="profile-form" style="display:grid;gap:0.35rem">Почта<input type="email" id="auth-email" autocomplete="email" placeholder="you@mail.ru" value="${esc(savedEmail)}"></label>
       <button type="button" class="btn btn--accent" id="auth-send" style="margin-top:0.75rem">Получить ссылку на почту</button>
+      ${pendingOrderId ? "<p class=\"muted\" style=\"margin-top:0.75rem;font-size:0.82rem\">Если письма нет — проверьте «Спам». Ссылка действует ограниченное время.</p>" : ""}
     </section>
   `);
   const emailInput = root.querySelector("#auth-email");
   root.querySelector("#auth-send").addEventListener("click", async () => {
     const email = emailInput.value.trim().toLowerCase();
     if (!email.includes("@")) return showToast("Укажите почту");
+    if (pendingOrderId || localStorage.getItem(PENDING_ORDER_KEY)) {
+      const expected = (localStorage.getItem(PENDING_EMAIL_KEY) || "").toLowerCase();
+      if (expected && email !== expected) {
+        showToast("Используйте ту же почту, что при оплате");
+        return;
+      }
+    }
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: cfg.authRedirect },
@@ -763,11 +814,7 @@ async function boot() {
   await handlePaymentReturn();
   await refreshSession();
 
-  if (state.user) {
-    if (!state.enrollment || isComplimentaryEmail()) await claimOrder(null);
-  }
-
-  await loadEnrollment();
+  if (state.user) await ensureEnrollmentAccess();
   await loadProfile();
 
   state.route = parseHash();
@@ -782,11 +829,13 @@ async function boot() {
     state.user = session?.user ?? null;
     if (event === "SIGNED_IN") {
       await track("auth_success");
-      await claimOrder(state.pendingOrderId || null);
-      if (isComplimentaryEmail()) await claimOrder(null);
-      await loadEnrollment();
+      await ensureEnrollmentAccess();
       await loadProfile();
       if (state.enrollment) navigate("course");
+    }
+    if (event === "SIGNED_OUT") {
+      state.enrollment = null;
+      state.profile = null;
     }
     renderTopbar();
   });

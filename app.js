@@ -139,7 +139,6 @@ function isLessonUnlocked(lessonId) {
 }
 
 function isItemLocked(item) {
-  if (item.kind === "call") return false;
   if (isComplimentaryEmail()) return false;
   return !isLessonUnlocked(item.id);
 }
